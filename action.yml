@@ -50,15 +50,15 @@ inputs:
     required: false
     default: "true"
   fail_on_sast:
-    description: Fail threshold for SAST findings: off|low|medium|high|critical.
+    description: "Fail threshold for SAST findings: off|low|medium|high|critical."
     required: false
     default: high
   fail_on_iac:
-    description: Fail threshold for IaC findings: off|low|medium|high|critical.
+    description: "Fail threshold for IaC findings: off|low|medium|high|critical."
     required: false
     default: critical
   fail_on_deps:
-    description: Fail threshold for dependency vulnerability findings: off|low|medium|high|critical.
+    description: "Fail threshold for dependency vulnerability findings: off|low|medium|high|critical."
     required: false
     default: critical
   semgrep_rules:
