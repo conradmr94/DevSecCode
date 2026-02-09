@@ -1,0 +1,37 @@
+name: DevSecCode Scan
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  security-events: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: DevSecCode scan
+        uses: ./. # local action; replace with org/repo@tag when publishing
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          mode: changed
+          comment: "true"
+          upload_sarif: "true"
+
+      - name: Upload scan artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devseccode-results
+          path: |
+            devseccode.results.json
+            devseccode.sarif

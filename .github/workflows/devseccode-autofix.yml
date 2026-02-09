@@ -1,0 +1,91 @@
+name: DevSecCode Auto-fix
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to fix
+        required: true
+        type: number
+      semgrep_rules:
+        description: Semgrep configs to use for autofix (comma-separated)
+        required: false
+        default: p/security-audit
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify actor is admin and PR is same-repo
+        id: verify
+        uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const prNumber = Number(process.env.PR_NUMBER);
+            if (!prNumber) {
+              core.setFailed('Missing required input: pr_number');
+              return;
+            }
+            const { owner, repo } = context.repo;
+
+            const perm = await github.rest.repos.getCollaboratorPermissionLevel({
+              owner, repo, username: context.actor,
+            });
+            if (perm.data.permission !== 'admin') {
+              core.setFailed(`Actor ${context.actor} must be an admin (got: ${perm.data.permission}).`);
+              return;
+            }
+
+            const pr = await github.rest.pulls.get({ owner, repo, pull_number: prNumber });
+            if (pr.data.head.repo.full_name !== `${owner}/${repo}`) {
+              core.setFailed('Auto-fix is only supported for same-repo branches (no forks).');
+              return;
+            }
+            core.setOutput('head_ref', pr.data.head.ref);
+
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.verify.outputs.head_ref }}
+          fetch-depth: 0
+
+      - name: Run DevSecCode autofix (Semgrep)
+        uses: ./.
+        with:
+          command: fix
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          pr_number: ${{ inputs.pr_number }}
+          mode: changed
+          semgrep_rules: ${{ inputs.semgrep_rules }}
+          comment: "false"
+          upload_sarif: "false"
+
+      - name: Commit and push changes (if any)
+        run: |
+          set -euo pipefail
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "devseccode-bot"
+          git config user.email "devseccode-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "DevSecCode: auto-fix"
+          git push
+
+      - name: Re-scan after auto-fix
+        uses: ./.
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          pr_number: ${{ inputs.pr_number }}
+          mode: changed
+          comment: "true"
+          upload_sarif: "true"

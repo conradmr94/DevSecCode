@@ -1,0 +1,97 @@
+name: DevSecCode Scan
+description: Scan your repository for secrets, SAST issues, IaC misconfigurations, and dependency vulnerabilities.
+author: DevSecCode
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  command:
+    description: "Command to run: scan or fix."
+    required: false
+    default: scan
+  github_token:
+    description: GitHub token used to read PR metadata and post PR comments/SARIF.
+    required: true
+  pr_number:
+    description: Optional PR number (required for workflow_dispatch).
+    required: false
+    default: ""
+  mode:
+    description: "Scan scope: changed (PR files only) or full (entire repo)."
+    required: false
+    default: changed
+  tools:
+    description: "Comma-separated list of tools to run: gitleaks,semgrep,trivy"
+    required: false
+    default: gitleaks,semgrep,trivy
+  comment:
+    description: Post/update a sticky PR comment with a summary.
+    required: false
+    default: "true"
+  comment_tag:
+    description: HTML tag used to identify the sticky comment.
+    required: false
+    default: "<!-- devseccode:scan -->"
+  upload_sarif:
+    description: Upload SARIF results to GitHub code scanning.
+    required: false
+    default: "true"
+  sarif_file:
+    description: Path (relative to repo root) to write SARIF output.
+    required: false
+    default: devseccode.sarif
+  json_file:
+    description: Path (relative to repo root) to write JSON output.
+    required: false
+    default: devseccode.results.json
+  fail_on_secrets:
+    description: Fail the job if any secrets are found (in scope).
+    required: false
+    default: "true"
+  fail_on_sast:
+    description: Fail threshold for SAST findings: off|low|medium|high|critical.
+    required: false
+    default: high
+  fail_on_iac:
+    description: Fail threshold for IaC findings: off|low|medium|high|critical.
+    required: false
+    default: critical
+  fail_on_deps:
+    description: Fail threshold for dependency vulnerability findings: off|low|medium|high|critical.
+    required: false
+    default: critical
+  semgrep_rules:
+    description: "Comma-separated Semgrep configs (e.g., p/security-audit,p/secrets)."
+    required: false
+    default: p/security-audit
+  trivy_scanners:
+    description: "Trivy scanners to run (comma-separated): vuln,misconfig."
+    required: false
+    default: vuln,misconfig
+  trivy_ignore_unfixed:
+    description: Ignore vulnerabilities without a fix.
+    required: false
+    default: "true"
+  config_file:
+    description: Optional YAML config file path.
+    required: false
+    default: ""
+  baseline_file:
+    description: Optional baseline file path containing finding fingerprints to ignore.
+    required: false
+    default: ""
+
+outputs:
+  json_path:
+    description: Path to the JSON results file.
+  sarif_path:
+    description: Path to the SARIF results file.
+  findings_total:
+    description: Total number of findings in-scope.
+  failed:
+    description: true if policy gate failed.
+
+runs:
+  using: docker
+  image: Dockerfile

@@ -1,0 +1,19 @@
+mode: changed
+tools: gitleaks,semgrep,trivy
+
+fail_on_secrets: true
+fail_on_sast: high
+fail_on_iac: critical
+fail_on_deps: critical
+
+semgrep_rules: p/security-audit
+
+trivy_scanners: vuln,misconfig
+trivy_ignore_unfixed: true
+
+comment: true
+comment_tag: "<!-- devseccode:scan -->"
+upload_sarif: true
+
+sarif_file: devseccode.sarif
+json_file: devseccode.results.json
